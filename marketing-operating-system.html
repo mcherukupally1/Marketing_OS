@@ -1,0 +1,1712 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Marketing Operating System</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --surface-2: #f0f3f8;
+      --ink: #172033;
+      --muted: #657085;
+      --line: #dfe5ef;
+      --accent: #111111;
+      --accent-2: #d71920;
+      --accent-3: #2f6fed;
+      --good: #0f9d70;
+      --warn: #d68000;
+      --bad: #d94d4d;
+      --shadow: 0 18px 45px rgba(38, 48, 70, .1);
+      --side: 272px;
+      --ease: cubic-bezier(.2, .8, .2, 1);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.78), rgba(255,255,255,0) 36%),
+        radial-gradient(circle at top right, color-mix(in srgb, var(--accent-2) 15%, transparent), transparent 34rem),
+        var(--bg);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body[data-company="nike"] {
+      --accent: #111111;
+      --accent-2: #ff4b1f;
+      --accent-3: #7b8794;
+      --brand-bg: #111111;
+      --brand-ink: #ffffff;
+    }
+
+    body[data-company="tesla"] {
+      --accent: #cc0000;
+      --accent-2: #2b2f36;
+      --accent-3: #1b7f8c;
+      --brand-bg: #cc0000;
+      --brand-ink: #ffffff;
+    }
+
+    body[data-company="netflix"] {
+      --accent: #e50914;
+      --accent-2: #221f1f;
+      --accent-3: #7c3aed;
+      --brand-bg: #e50914;
+      --brand-ink: #ffffff;
+    }
+
+    .app { min-height: 100vh; }
+
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: var(--side);
+      padding: 18px 14px;
+      background: rgba(255, 255, 255, .86);
+      border-right: 1px solid rgba(214, 222, 234, .82);
+      backdrop-filter: blur(18px);
+      transition: width .32s var(--ease), box-shadow .32s var(--ease);
+      z-index: 20;
+    }
+
+    body.sidebar-collapsed { --side: 82px; }
+    body.sidebar-collapsed .sidebar { box-shadow: 8px 0 28px rgba(42, 49, 70, .06); }
+
+    .brand-row {
+      display: grid;
+      grid-template-columns: 46px 1fr;
+      gap: 12px;
+      align-items: center;
+      min-height: 48px;
+      margin-bottom: 20px;
+    }
+
+    .avatar {
+      width: 46px;
+      height: 46px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      color: var(--brand-ink);
+      background: var(--brand-bg);
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 12px 24px color-mix(in srgb, var(--accent) 24%, transparent);
+      transition: transform .22s var(--ease), box-shadow .22s var(--ease);
+    }
+
+    .avatar:hover { transform: translateY(-2px) scale(1.02); }
+    .avatar svg { width: 23px; height: 23px; }
+
+    .brand-copy {
+      overflow: hidden;
+      white-space: nowrap;
+      transition: opacity .18s var(--ease), transform .25s var(--ease);
+    }
+
+    body.sidebar-collapsed .brand-copy {
+      opacity: 0;
+      transform: translateX(-8px);
+      pointer-events: none;
+    }
+
+    .brand-copy strong { display: block; font-size: 15px; letter-spacing: 0; }
+    .brand-copy span { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .nav { display: grid; gap: 7px; }
+
+    .nav-button {
+      position: relative;
+      width: 100%;
+      height: 48px;
+      border: 0;
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      align-items: center;
+      border-radius: 8px;
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+      transition: background .22s var(--ease), color .22s var(--ease), transform .22s var(--ease);
+    }
+
+    .nav-button:hover {
+      background: color-mix(in srgb, var(--accent) 8%, transparent);
+      color: var(--ink);
+      transform: translateX(2px);
+    }
+
+    .nav-button.active {
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, white);
+    }
+
+    .nav-button.active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 12px;
+      width: 3px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    .nav-icon {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+    }
+
+    .nav-icon svg, .kpi-icon svg, .tiny-icon svg, .channel-icon svg { width: 20px; height: 20px; }
+    .nav-label {
+      font-size: 13px;
+      font-weight: 650;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: opacity .18s var(--ease), transform .24s var(--ease);
+    }
+
+    body.sidebar-collapsed .nav-button {
+      grid-template-columns: 48px;
+      justify-content: center;
+    }
+
+    body.sidebar-collapsed .nav-label {
+      opacity: 0;
+      transform: translateX(-8px);
+      pointer-events: none;
+      width: 0;
+    }
+
+    body.sidebar-collapsed .nav-button:hover::after {
+      content: attr(data-label);
+      position: absolute;
+      left: 62px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 30;
+      color: #fff;
+      background: #1c2534;
+      padding: 8px 10px;
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      white-space: nowrap;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .main {
+      margin-left: var(--side);
+      min-height: 100vh;
+      padding: 22px 26px 32px;
+      transition: margin-left .32s var(--ease);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .page-title h1 {
+      margin: 0;
+      font-size: clamp(24px, 3vw, 34px);
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    .page-title p {
+      margin: 7px 0 0;
+      max-width: 760px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .company-control,
+    .segmented {
+      position: relative;
+      display: inline-grid;
+      grid-auto-flow: column;
+      align-items: center;
+      min-height: 42px;
+      padding: 4px;
+      gap: 3px;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--surface-2) 88%, white);
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+
+    .company-control button,
+    .segmented button {
+      position: relative;
+      z-index: 2;
+      min-width: 86px;
+      height: 32px;
+      padding: 0 12px;
+      border: 0;
+      color: var(--muted);
+      background: transparent;
+      border-radius: 7px;
+      font-weight: 750;
+      cursor: pointer;
+      transition: color .22s var(--ease);
+    }
+
+    .company-control button.active,
+    .segmented button.active { color: #fff; }
+
+    .glider {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      height: 32px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      transition: transform .28s var(--ease), width .28s var(--ease);
+      z-index: 1;
+      box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 22%, transparent);
+    }
+
+    .dashboard {
+      display: none;
+      opacity: 0;
+      transform: translateY(14px);
+    }
+
+    .dashboard.active {
+      display: block;
+      animation: dashboardIn .36s var(--ease) forwards;
+    }
+
+    @keyframes dashboardIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .kpi-grid.six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .two-col { grid-template-columns: minmax(0, 1.55fr) minmax(320px, .9fr); }
+    .three-col { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+    .panel,
+    .kpi-card,
+    .channel-card,
+    .content-card {
+      background: rgba(255, 255, 255, .9);
+      border: 1px solid rgba(220, 227, 238, .9);
+      border-radius: 8px;
+      box-shadow: 0 12px 30px rgba(35, 45, 65, .06);
+      transition: transform .22s var(--ease), box-shadow .22s var(--ease), border-color .22s var(--ease);
+    }
+
+    .panel { padding: 18px; }
+    .kpi-card {
+      padding: 15px;
+      opacity: 0;
+      transform: translateY(10px);
+      animation: cardIn .4s var(--ease) forwards;
+    }
+
+    .kpi-card:hover,
+    .channel-card:hover,
+    .content-card:hover {
+      transform: translateY(-3px);
+      border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+      box-shadow: 0 18px 42px rgba(35, 45, 65, .11);
+    }
+
+    @keyframes cardIn { to { opacity: 1; transform: translateY(0); } }
+
+    .kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      min-height: 36px;
+    }
+
+    .kpi-icon,
+    .tiny-icon,
+    .channel-icon {
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 11%, white);
+      border-radius: 8px;
+      flex: 0 0 auto;
+    }
+
+    .kpi-icon { width: 36px; height: 36px; }
+    .tiny-icon { width: 30px; height: 30px; }
+    .channel-icon { width: 40px; height: 40px; }
+
+    .kpi-label {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .kpi-value {
+      margin: 12px 0 4px;
+      font-size: clamp(23px, 2.4vw, 31px);
+      line-height: 1;
+      font-weight: 850;
+      letter-spacing: 0;
+    }
+
+    .kpi-note {
+      font-size: 12px;
+      color: var(--good);
+      font-weight: 750;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .panel h2, .panel h3 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: 0;
+    }
+
+    .panel-sub {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    canvas {
+      width: 100%;
+      height: 280px;
+      display: block;
+    }
+
+    .chart-compact canvas { height: 230px; }
+
+    .progress-list { display: grid; gap: 13px; }
+    .progress-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 9px;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .progress-row span:last-child { color: var(--muted); }
+    .progress-track {
+      grid-column: 1 / -1;
+      height: 9px;
+      border-radius: 999px;
+      background: #e8edf5;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width .9s var(--ease);
+    }
+
+    .intelligence {
+      display: grid;
+      gap: 10px;
+    }
+
+    .intel-item {
+      display: grid;
+      grid-template-columns: 30px 1fr;
+      gap: 10px;
+      align-items: start;
+      padding: 11px;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--surface-2) 70%, white);
+    }
+
+    .intel-item strong { display: block; font-size: 13px; margin-bottom: 2px; }
+    .intel-item span { display: block; color: var(--muted); font-size: 12px; line-height: 1.4; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    select {
+      height: 38px;
+      min-width: 160px;
+      padding: 0 34px 0 12px;
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-weight: 700;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 13px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    tbody tr {
+      transition: background .2s var(--ease), transform .2s var(--ease), opacity .2s var(--ease);
+      animation: rowIn .28s var(--ease) both;
+    }
+
+    tbody tr:hover {
+      background: color-mix(in srgb, var(--accent) 7%, transparent);
+      transform: translateX(2px);
+    }
+
+    @keyframes rowIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 0 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: color-mix(in srgb, var(--accent) 10%, white);
+      color: var(--accent);
+    }
+
+    .badge.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, white); }
+    .badge.good { color: var(--good); background: color-mix(in srgb, var(--good) 12%, white); }
+    .badge.bad { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, white); }
+
+    .channel-card,
+    .content-card {
+      padding: 15px;
+    }
+
+    .channel-title {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 12px;
+      font-weight: 850;
+    }
+
+    .channel-title span:last-child { color: var(--muted); font-size: 12px; margin-left: auto; }
+
+    .switchable {
+      position: relative;
+      min-height: 315px;
+    }
+
+    .switch-view {
+      display: none;
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    .switch-view.active {
+      display: block;
+      animation: dashboardIn .28s var(--ease) forwards;
+    }
+
+    .journey {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0;
+      margin: 16px 0 8px;
+    }
+
+    .step {
+      position: relative;
+      display: grid;
+      justify-items: center;
+      gap: 9px;
+      text-align: center;
+      color: var(--muted);
+      transition: transform .2s var(--ease), color .2s var(--ease);
+    }
+
+    .step:hover {
+      transform: translateY(-3px);
+      color: var(--ink);
+    }
+
+    .step:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      left: calc(50% + 17px);
+      right: calc(-50% + 17px);
+      top: 17px;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      border-radius: 99px;
+    }
+
+    .step-dot {
+      position: relative;
+      z-index: 2;
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 8px 18px color-mix(in srgb, var(--accent) 20%, transparent);
+    }
+
+    .step-dot svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .step strong { font-size: 13px; color: var(--ink); }
+    .step span { font-size: 12px; line-height: 1.35; }
+
+    .step-credit {
+      min-height: 22px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 10%, white);
+      font-size: 11px;
+      font-style: normal;
+      font-weight: 850;
+    }
+
+    .journey-insight {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--surface-2) 62%, white);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .journey-insight strong {
+      display: block;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .sort-btn {
+      width: 28px;
+      height: 28px;
+      display: inline-grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--muted);
+      background: #fff;
+      cursor: pointer;
+      transition: color .2s var(--ease), border-color .2s var(--ease), transform .2s var(--ease);
+    }
+
+    .sort-btn:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .content-grid { grid-template-columns: 1.15fr .85fr; }
+    .post-list { display: grid; gap: 10px; }
+
+    .content-card {
+      display: grid;
+      gap: 9px;
+    }
+
+    .content-card strong { font-size: 14px; }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .sentiment {
+      display: grid;
+      gap: 14px;
+      align-content: center;
+      min-height: 180px;
+      padding: 12px 2px 4px;
+    }
+
+    .sentiment-bar {
+      display: grid;
+      grid-template-columns: minmax(82px, .45fr) 1fr 46px;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .sentiment-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      color: var(--ink);
+    }
+
+    .sentiment-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex: 0 0 auto;
+    }
+
+    .sentiment-track {
+      height: 12px;
+      min-width: 0;
+      border-radius: 999px;
+      background: #e8edf5;
+      overflow: hidden;
+    }
+
+    .sentiment-fill {
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width .95s var(--ease);
+    }
+
+    .sentiment-bar.neutral .sentiment-dot,
+    .sentiment-bar.neutral .sentiment-fill {
+      background: var(--warn);
+    }
+
+    .sentiment-bar.negative .sentiment-dot,
+    .sentiment-bar.negative .sentiment-fill {
+      background: var(--bad);
+    }
+
+    .sentiment-value {
+      text-align: right;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .recommendations {
+      display: grid;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .recommendation {
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--surface-2) 55%, white);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .mobile-open {
+      display: none;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    @media (max-width: 1180px) {
+      .kpi-grid, .kpi-grid.six { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .two-col, .content-grid { grid-template-columns: 1fr; }
+      .three-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 760px) {
+      body { --side: 0px; }
+      .mobile-open { display: grid; }
+      .sidebar {
+        transform: translateX(-100%);
+        width: 272px;
+        transition: transform .32s var(--ease), width .32s var(--ease);
+      }
+      body.mobile-sidebar .sidebar { transform: translateX(0); }
+      body.sidebar-collapsed { --side: 0px; }
+      body.sidebar-collapsed .sidebar { width: 82px; }
+      .main { padding: 16px; }
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .topbar > div:first-child {
+        display: grid;
+        grid-template-columns: 42px 1fr;
+        gap: 10px;
+        align-items: start;
+      }
+      .company-control { width: 100%; grid-auto-columns: 1fr; }
+      .company-control button { min-width: 0; }
+      .kpi-grid, .kpi-grid.six, .three-col { grid-template-columns: 1fr; }
+      .journey { grid-template-columns: 1fr; gap: 18px; }
+      .step:not(:last-child)::after {
+        left: 50%;
+        right: auto;
+        top: 34px;
+        width: 3px;
+        height: 18px;
+      }
+      canvas { height: 235px; }
+    }
+  </style>
+</head>
+<body data-company="nike">
+  <div class="app">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="brand-row">
+        <button class="avatar" id="sidebarToggle" aria-label="Toggle sidebar" title="Toggle sidebar"></button>
+        <div class="brand-copy">
+          <strong id="brandName">Nike Marketing OS</strong>
+          <span>Enterprise AI Command Center</span>
+        </div>
+      </div>
+      <nav class="nav" id="nav"></nav>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <button class="mobile-open" id="mobileOpen" aria-label="Open navigation"></button>
+          <div class="page-title">
+            <h1 id="pageTitle">CMO Dashboard</h1>
+            <p id="pageSubtitle">AI orchestration for revenue growth, marketing efficiency, brand momentum, and strategic execution.</p>
+          </div>
+        </div>
+        <div class="company-control" id="companyControl" aria-label="Company context">
+          <span class="glider"></span>
+          <button data-company="nike" class="active">Nike</button>
+          <button data-company="tesla">Tesla</button>
+          <button data-company="netflix">Netflix</button>
+        </div>
+      </div>
+
+      <section class="dashboard active" data-view="cmo">
+        <div class="grid kpi-grid" id="cmoKpis"></div>
+        <div class="grid two-col" style="margin-top:16px">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Campaign Performance</h2>
+                <p class="panel-sub">Live-rendered performance index across priority initiatives.</p>
+              </div>
+              <div class="segmented" data-toggle="cmoRange">
+                <span class="glider"></span>
+                <button class="active" data-value="qtr">Quarter</button>
+                <button data-value="year">Year</button>
+              </div>
+            </div>
+            <canvas id="cmoChart" data-chart="line"></canvas>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Strategic KPIs</h2>
+                <p class="panel-sub">Progress against board-level operating targets.</p>
+              </div>
+            </div>
+            <div class="progress-list" id="strategicKpis"></div>
+            <div class="intelligence" style="margin-top:16px" id="cmoIntel"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="dashboard" data-view="campaign">
+        <div class="grid kpi-grid six" id="campaignKpis"></div>
+        <div class="panel" style="margin-top:16px">
+          <div class="panel-head">
+            <div>
+              <h2>Winning and Losing Campaigns</h2>
+              <p class="panel-sub">AI compares paid, owned, and partner campaigns against efficiency goals.</p>
+            </div>
+          </div>
+          <canvas id="campaignChart" data-chart="bar"></canvas>
+        </div>
+        <div class="panel" style="margin-top:16px">
+          <div class="toolbar">
+            <div>
+              <h2>Campaign Detail</h2>
+              <p class="panel-sub">Filter winners and watch-list campaigns directly in the table section.</p>
+            </div>
+            <div class="segmented" data-toggle="campaignFilter" aria-label="Campaign status filter">
+              <span class="glider"></span>
+              <button class="active" data-value="all">All</button>
+              <button data-value="winning">Winning</button>
+              <button data-value="watch">Watch</button>
+            </div>
+            <span class="badge good" id="campaignSignal">4 campaigns above target</span>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Campaign</th><th>Channel</th><th>Status</th><th>CTR</th><th>CPA</th><th>ROAS</th></tr>
+            </thead>
+            <tbody id="campaignTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="dashboard" data-view="segments">
+        <div class="panel">
+          <div class="toolbar">
+            <div>
+              <h2>AI Customer Segmentation</h2>
+              <p class="panel-sub">Customers grouped by commercial value, retention risk, and lifecycle stage.</p>
+            </div>
+            <div class="filters">
+              <select id="segmentFilter" aria-label="Segment filter">
+                <option value="all">All segments</option>
+                <option value="High Value">High Value</option>
+                <option value="At Risk">At Risk</option>
+                <option value="New Users">New Users</option>
+                <option value="Loyal Customers">Loyal Customers</option>
+              </select>
+              <select id="riskFilter" aria-label="Risk level filter">
+                <option value="all">All risk levels</option>
+                <option value="Low">Low risk</option>
+                <option value="Medium">Medium risk</option>
+                <option value="High">High risk</option>
+              </select>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Segment</th><th>Description</th><th>Customers</th><th>Value</th><th>Risk</th><th>AI Action</th></tr>
+            </thead>
+            <tbody id="segmentTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="dashboard" data-view="mix">
+        <div class="grid three-col" id="channelCards"></div>
+        <div class="panel" style="margin-top:16px">
+          <div class="panel-head">
+            <div>
+              <h2>Channel Contribution</h2>
+              <p class="panel-sub">Where should marketing budget be spent next?</p>
+            </div>
+            <div class="segmented" data-toggle="mixView">
+              <span class="glider"></span>
+              <button class="active" data-value="graph">Graph View</button>
+              <button data-value="table">Table View</button>
+            </div>
+          </div>
+          <div class="switchable">
+            <div class="switch-view active" data-switch="mixView" data-value="graph">
+              <canvas id="mixChart" data-chart="horizontal"></canvas>
+            </div>
+            <div class="switch-view" data-switch="mixView" data-value="table">
+              <table>
+                <thead><tr><th>Channel</th><th>Contribution</th><th>Efficiency</th><th>Recommended Budget Move</th></tr></thead>
+                <tbody id="mixTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="dashboard" data-view="attribution">
+        <div class="grid kpi-grid" id="attributionKpis"></div>
+        <div class="grid two-col" style="margin-top:16px">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Conversion Journey</h2>
+                <p class="panel-sub">Instagram -> Website Visit -> Email -> Purchase</p>
+              </div>
+              <div class="segmented" data-toggle="model">
+                <span class="glider"></span>
+                <button class="active" data-value="data">Data AI</button>
+                <button data-value="linear">Linear</button>
+              </div>
+            </div>
+            <div class="journey" id="journey"></div>
+            <div class="journey-insight" id="journeyInsight"></div>
+          </div>
+          <div class="panel chart-compact">
+            <div class="panel-head">
+              <div>
+                <h2>Credit Allocation</h2>
+                <p class="panel-sub">Animated attribution share by channel.</p>
+              </div>
+            </div>
+            <canvas id="attributionDonut" data-chart="donut"></canvas>
+          </div>
+        </div>
+        <div class="panel" style="margin-top:16px">
+          <div class="toolbar">
+            <h2>Channel Contribution</h2>
+            <div class="filters">
+              <button class="sort-btn" id="sortToggle" aria-label="Toggle contribution sort order" title="Toggle sort order"></button>
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>Channel</th><th>Attributed Revenue</th><th>Credit</th><th>Assist Role</th></tr></thead>
+            <tbody id="attributionTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="dashboard" data-view="content">
+        <div class="grid content-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Best Performing Posts</h2>
+                <p class="panel-sub">AI-ranked content based on engagement quality, topic fit, and conversion assists.</p>
+              </div>
+            </div>
+            <div class="post-list" id="postList"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Sentiment Analysis</h2>
+                <p class="panel-sub">Audience response across priority content themes.</p>
+              </div>
+            </div>
+            <div class="sentiment" id="sentiment"></div>
+          </div>
+        </div>
+        <div class="grid two-col" style="margin-top:16px">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Engagement Momentum</h2>
+                <p class="panel-sub">Animated trend of what content works best.</p>
+              </div>
+            </div>
+            <canvas id="contentChart" data-chart="line"></canvas>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Content Recommendations</h2>
+                <p class="panel-sub">Next actions tailored to the selected company context.</p>
+              </div>
+            </div>
+            <div class="recommendations" id="recommendations"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const icons = {
+      cmo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h4l3-8 4 14 3-6h4"/><path d="M5 21h14"/></svg>',
+      campaign: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 11 18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>',
+      segments: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></svg>',
+      mix: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15v2"/><path d="M12 9v8"/><path d="M17 5v12"/></svg>',
+      attribution: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.6 8.6 15.4 15.4"/><path d="M18 3v6h-6"/><path d="m18 3-6 6"/></svg>',
+      content: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M8 9h8"/><path d="M8 13h5"/><path d="M8 17h8"/></svg>',
+      revenue: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7H14a3.5 3.5 0 0 1 0 7H6"/></svg>',
+      roi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 17 6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>',
+      growth: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>',
+      brand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s8-4 8-10V5l-8-3-8 3v6c0 6 8 10 8 10z"/></svg>',
+      clicks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l7.5 18 2.5-7 7-2.5L3 3z"/></svg>',
+      target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>',
+      cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6L23 6H6"/></svg>',
+      tv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>',
+      search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
+      instagram: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg>',
+      influencer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 15 8l6 .9-4.5 4.4 1.1 6.2L12 16.5 6.4 19.5l1.1-6.2L3 8.9 9 8l3-6z"/></svg>',
+      email: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
+      up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 15-6-6-6 6"/></svg>',
+      down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>',
+      menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+      logo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 15c4-8 9-10 16-7-5 1-8 4-11 9-2 .5-3.5 0-5-2z"/></svg>'
+    };
+
+    const navItems = [
+      ["cmo", "CMO Dashboard", icons.cmo],
+      ["campaign", "Campaign Performance Dashboard", icons.campaign],
+      ["segments", "Customer Segmentation Dashboard", icons.segments],
+      ["mix", "Marketing Mix Modeling Dashboard", icons.mix],
+      ["attribution", "Attribution Dashboard", icons.attribution],
+      ["content", "Content Intelligence Dashboard", icons.content]
+    ];
+
+    const companyData = {
+      nike: {
+        name: "Nike",
+        unit: "Sport, membership, digital commerce, and cultural moments",
+        kpis: {
+          cmo: [
+            ["Revenue", "$14.8B", "+12.4% vs plan", "revenue"],
+            ["Marketing ROI", "4.7x", "+0.6x lift", "roi"],
+            ["Customer Growth", "38.2M", "+9.8% active members", "growth"],
+            ["Brand Awareness", "91%", "+4 pts priority markets", "brand"]
+          ],
+          campaign: [
+            ["Impressions", "2.4B", "+18%", "brand"],
+            ["Clicks", "84.6M", "+11%", "clicks"],
+            ["CTR", "3.52%", "+0.4 pts", "target"],
+            ["Conversions", "5.8M", "+16%", "cart"],
+            ["CPA", "$18.40", "-9%", "roi"],
+            ["ROAS", "5.1x", "+0.8x", "revenue"]
+          ],
+          attribution: [
+            ["Assisted Revenue", "$612M", "+21%", "revenue"],
+            ["Conversion Paths", "8.9M", "+14%", "attribution"],
+            ["Top Touchpoint", "Instagram", "31% credit", "instagram"],
+            ["Model Lift", "+17%", "vs last click", "roi"]
+          ]
+        },
+        line: [46, 54, 51, 64, 69, 73, 82, 88],
+        campaignBars: [88, 76, 69, 58, 44, 37],
+        contentLine: [38, 44, 48, 57, 65, 63, 72, 86],
+        strategic: [["Member-led revenue", 86], ["Brand heat in Gen Z", 78], ["Full-price sell-through", 72], ["Sustainable product demand", 64]],
+        campaigns: [
+          ["Air Max Day Launch", "Instagram", "Winning", "4.8%", "$14.20", "6.2x"],
+          ["Run Club Retention", "Email", "Winning", "5.1%", "$11.90", "7.0x"],
+          ["SNKRS Drop Teaser", "Influencers", "Winning", "3.9%", "$18.10", "5.4x"],
+          ["Training App Trial", "Google Ads", "Watch", "2.6%", "$29.70", "2.8x"],
+          ["Retail Weekend Push", "TV Ads", "Watch", "1.4%", "$42.00", "1.9x"]
+        ],
+        segments: [
+          ["High Value", "Frequent buyers", "8.4M", "$1,240 LTV", "Low", "Invite to early access drops"],
+          ["At Risk", "Haven't purchased recently", "3.1M", "$520 LTV", "High", "Trigger win-back with training content"],
+          ["New Users", "Recently joined", "6.7M", "$180 LTV", "Medium", "Guide into membership benefits"],
+          ["Loyal Customers", "Long-term users", "11.9M", "$980 LTV", "Low", "Reward with community-led offers"]
+        ],
+        channels: [["TV Ads", 18, "tv"], ["Google Ads", 22, "search"], ["Instagram", 31, "instagram"], ["Influencers", 17, "influencer"], ["Email", 12, "email"]],
+        posts: [
+          ["Athlete-led product story", "Best engagement", "9.8% engagement", "Topic: performance culture"],
+          ["SNKRS countdown reel", "Best performing post", "4.2M actions", "Topic: limited release"],
+          ["Community run recap", "Best topic", "72% positive", "Topic: local sport"]
+        ],
+        recommendations: ["Shift budget toward Instagram creator content for launch windows.", "Use email to convert high-value members after cultural campaigns peak.", "Package running and training content around community proof, not only product detail."]
+      },
+      tesla: {
+        name: "Tesla",
+        unit: "EV demand, energy adoption, service confidence, and owner advocacy",
+        kpis: {
+          cmo: [
+            ["Revenue", "$28.1B", "+8.2% vs plan", "revenue"],
+            ["Marketing ROI", "6.3x", "+1.1x lift", "roi"],
+            ["Customer Growth", "5.4M", "+13.5% owner base", "growth"],
+            ["Brand Awareness", "94%", "+3 pts energy markets", "brand"]
+          ],
+          campaign: [
+            ["Impressions", "910M", "+14%", "brand"],
+            ["Clicks", "31.2M", "+10%", "clicks"],
+            ["CTR", "3.43%", "+0.3 pts", "target"],
+            ["Conversions", "740K", "+19%", "cart"],
+            ["CPA", "$84.10", "-7%", "roi"],
+            ["ROAS", "8.4x", "+1.3x", "revenue"]
+          ],
+          attribution: [
+            ["Assisted Revenue", "$1.9B", "+18%", "revenue"],
+            ["Conversion Paths", "1.6M", "+12%", "attribution"],
+            ["Top Touchpoint", "Website", "34% credit", "search"],
+            ["Model Lift", "+22%", "vs last click", "roi"]
+          ]
+        },
+        line: [52, 57, 61, 66, 72, 70, 79, 90],
+        campaignBars: [78, 81, 63, 69, 52, 46],
+        contentLine: [42, 49, 55, 62, 61, 68, 76, 83],
+        strategic: [["Demo drive demand", 84], ["Energy attach rate", 69], ["Owner advocacy", 88], ["Service confidence", 71]],
+        campaigns: [
+          ["Model Y Test Drive", "Google Ads", "Winning", "4.2%", "$72.00", "9.1x"],
+          ["Owner Referral Push", "Email", "Winning", "6.8%", "$41.30", "12.4x"],
+          ["Supercharger Trust", "Instagram", "Winning", "3.3%", "$66.20", "7.6x"],
+          ["Powerwall Education", "TV Ads", "Watch", "1.9%", "$110.50", "3.2x"],
+          ["Fleet Lead Gen", "Influencers", "Watch", "2.1%", "$126.00", "2.6x"]
+        ],
+        segments: [
+          ["High Value", "Frequent buyers", "420K", "$58K LTV", "Low", "Cross-sell energy and charging"],
+          ["At Risk", "Haven't purchased recently", "310K", "$19K LTV", "High", "Address range, service, and financing concerns"],
+          ["New Users", "Recently joined", "840K", "$8K LTV", "Medium", "Nurture test-drive intent"],
+          ["Loyal Customers", "Long-term users", "1.8M", "$43K LTV", "Low", "Activate referral advocacy"]
+        ],
+        channels: [["TV Ads", 12, "tv"], ["Google Ads", 28, "search"], ["Instagram", 19, "instagram"], ["Influencers", 14, "influencer"], ["Email", 27, "email"]],
+        posts: [
+          ["Model Y owner proof thread", "Best performing post", "1.9M qualified visits", "Topic: ownership economics"],
+          ["Charging confidence short", "Best engagement", "8.1% engagement", "Topic: infrastructure"],
+          ["Powerwall storm readiness", "Best topic", "69% positive", "Topic: energy resilience"]
+        ],
+        recommendations: ["Increase search capture for high-intent model comparisons.", "Use owner advocacy content to lower conversion friction in service-sensitive markets.", "Retarget energy-aware audiences with bundle economics and installation clarity."]
+      },
+      netflix: {
+        name: "Netflix",
+        unit: "Subscriber growth, title discovery, retention, and fandom velocity",
+        kpis: {
+          cmo: [
+            ["Revenue", "$10.2B", "+9.6% vs plan", "revenue"],
+            ["Marketing ROI", "5.6x", "+0.9x lift", "roi"],
+            ["Customer Growth", "18.7M", "+7.4% subscribers", "growth"],
+            ["Brand Awareness", "96%", "+5 pts title recall", "brand"]
+          ],
+          campaign: [
+            ["Impressions", "3.1B", "+21%", "brand"],
+            ["Clicks", "96.8M", "+15%", "clicks"],
+            ["CTR", "3.12%", "+0.5 pts", "target"],
+            ["Conversions", "6.4M", "+12%", "cart"],
+            ["CPA", "$22.60", "-8%", "roi"],
+            ["ROAS", "4.9x", "+0.7x", "revenue"]
+          ],
+          attribution: [
+            ["Assisted Revenue", "$740M", "+16%", "revenue"],
+            ["Conversion Paths", "10.4M", "+18%", "attribution"],
+            ["Top Touchpoint", "Influencers", "29% credit", "influencer"],
+            ["Model Lift", "+19%", "vs last click", "roi"]
+          ]
+        },
+        line: [48, 53, 59, 68, 71, 76, 74, 89],
+        campaignBars: [86, 72, 91, 62, 55, 49],
+        contentLine: [51, 54, 63, 69, 77, 73, 81, 94],
+        strategic: [["Subscriber acquisition", 82], ["Churn reduction", 76], ["Title recall", 91], ["Ad-tier adoption", 68]],
+        campaigns: [
+          ["Tentpole Trailer Drop", "Instagram", "Winning", "5.6%", "$16.40", "6.8x"],
+          ["Fandom Creator Wave", "Influencers", "Winning", "4.9%", "$18.90", "5.9x"],
+          ["Weekend Watchlist", "Email", "Winning", "7.1%", "$10.40", "8.6x"],
+          ["Ad Tier Awareness", "Google Ads", "Watch", "2.3%", "$31.10", "2.7x"],
+          ["Catalog Rewatch Push", "TV Ads", "Watch", "1.7%", "$39.80", "2.1x"]
+        ],
+        segments: [
+          ["High Value", "Frequent buyers", "24.2M", "$410 LTV", "Low", "Serve title universes and early previews"],
+          ["At Risk", "Haven't purchased recently", "8.7M", "$160 LTV", "High", "Recommend personal watchlist hooks"],
+          ["New Users", "Recently joined", "12.8M", "$70 LTV", "Medium", "Accelerate first-week viewing streak"],
+          ["Loyal Customers", "Long-term users", "39.4M", "$340 LTV", "Low", "Reward fandom depth and genre discovery"]
+        ],
+        channels: [["TV Ads", 20, "tv"], ["Google Ads", 16, "search"], ["Instagram", 27, "instagram"], ["Influencers", 29, "influencer"], ["Email", 8, "email"]],
+        posts: [
+          ["Cast reaction short", "Best performing post", "5.8M shares", "Topic: fandom"],
+          ["Top 10 genre carousel", "Best engagement", "10.4% engagement", "Topic: discovery"],
+          ["Behind-the-scenes clip", "Best topic", "81% positive", "Topic: title intimacy"]
+        ],
+        recommendations: ["Double down on cast and creator-led content in the first 72 hours of a launch.", "Use email for precision retention moments instead of broad awareness.", "Cluster title recommendations by mood and fandom affinity to improve first-week viewing."]
+      }
+    };
+
+    const state = { company: "nike", view: "cmo", attributionSort: "desc", attributionModel: "data" };
+    const chartInstances = new Map();
+
+    function $(selector, root = document) { return root.querySelector(selector); }
+    function $all(selector, root = document) { return Array.from(root.querySelectorAll(selector)); }
+    function icon(name) { return icons[name] || icons.target; }
+
+    function setupNav() {
+      $("#nav").innerHTML = navItems.map(([id, label, svg], index) => `
+        <button class="nav-button ${index === 0 ? "active" : ""}" data-view="${id}" data-label="${label}" aria-label="${label}">
+          <span class="nav-icon">${svg}</span><span class="nav-label">${label}</span>
+        </button>
+      `).join("");
+      $all(".nav-button").forEach(button => button.addEventListener("click", () => setView(button.dataset.view)));
+      $("#sidebarToggle").innerHTML = icons.logo;
+      $("#mobileOpen").innerHTML = icons.menu;
+      $("#mobileOpen").addEventListener("click", () => document.body.classList.toggle("mobile-sidebar"));
+      $("#sidebarToggle").addEventListener("click", () => document.body.classList.toggle("sidebar-collapsed"));
+    }
+
+    function setView(view) {
+      state.view = view;
+      document.body.classList.remove("mobile-sidebar");
+      $all(".nav-button").forEach(button => button.classList.toggle("active", button.dataset.view === view));
+      $all(".dashboard").forEach(section => section.classList.toggle("active", section.dataset.view === view));
+      const item = navItems.find(([id]) => id === view);
+      $("#pageTitle").textContent = item[1];
+      $("#pageSubtitle").textContent = subtitleFor(view);
+      requestAnimationFrame(() => animateDashboard(view));
+    }
+
+    function subtitleFor(view) {
+      const unit = companyData[state.company].unit;
+      return ({
+        cmo: `AI orchestration for ${unit}.`,
+        campaign: "Campaign diagnostics for winners, losers, spend efficiency, and next best actions.",
+        segments: "Instant customer grouping by value, risk, lifecycle stage, and recommended intervention.",
+        mix: "Budget allocation intelligence showing which channels contribute most.",
+        attribution: "Touchpoint crediting across journeys so the right channel gets the right credit.",
+        content: "Content performance intelligence for topics, engagement, sentiment, and next moves."
+      })[view];
+    }
+
+    function setupCompanyControl() {
+      $all("#companyControl button").forEach(button => {
+        button.addEventListener("click", () => {
+          state.company = button.dataset.company;
+          document.body.dataset.company = state.company;
+          $all("#companyControl button").forEach(b => b.classList.toggle("active", b === button));
+          updateGliders();
+          renderAll();
+          animateDashboard(state.view);
+        });
+      });
+    }
+
+    function setupSegmentedControls() {
+      $all(".segmented").forEach(control => {
+        const key = control.dataset.toggle;
+        $all("button", control).forEach(button => {
+          button.addEventListener("click", () => {
+            $all("button", control).forEach(b => b.classList.toggle("active", b === button));
+            updateGliders();
+            $all(`.switch-view[data-switch="${key}"]`).forEach(view => {
+              view.classList.toggle("active", view.dataset.value === button.dataset.value);
+            });
+            if (key === "campaignFilter") renderCampaignTable(button.dataset.value);
+            if (key === "mixView") animateDashboard("mix");
+            if (key === "model") {
+              state.attributionModel = button.dataset.value;
+              renderAttribution();
+              animateDashboard("attribution");
+            }
+          });
+        });
+      });
+    }
+
+    function updateGliders() {
+      $all(".company-control, .segmented").forEach(control => {
+        const active = $("button.active", control);
+        const glider = $(".glider", control);
+        if (!active || !glider) return;
+        glider.style.width = `${active.offsetWidth}px`;
+        glider.style.transform = `translateX(${active.offsetLeft - 4}px)`;
+      });
+    }
+
+    function renderKpis(containerId, rows) {
+      $(containerId).innerHTML = rows.map((kpi, i) => `
+        <article class="kpi-card" style="animation-delay:${i * 55}ms">
+          <div class="kpi-top">
+            <p class="kpi-label">${kpi[0]}</p>
+            <span class="kpi-icon">${icon(kpi[3])}</span>
+          </div>
+          <div class="kpi-value" data-count="${kpi[1]}">${kpi[1]}</div>
+          <span class="kpi-note">${kpi[2]}</span>
+        </article>
+      `).join("");
+    }
+
+    function renderProgress(containerId, rows) {
+      $(containerId).innerHTML = rows.map(row => `
+        <div class="progress-row">
+          <span>${row[0]}</span><span>${row[1]}%</span>
+          <div class="progress-track"><div class="progress-fill" data-width="${row[1]}%"></div></div>
+        </div>
+      `).join("");
+    }
+
+    function renderIntel() {
+      const c = companyData[state.company];
+      $("#cmoIntel").innerHTML = [
+        ["Strategic alert", `${c.name} can reallocate 6-9% of low-yield spend without reducing projected reach.`],
+        ["AI recommendation", `Prioritize ${c.channels.slice().sort((a,b) => b[1]-a[1])[0][0]} for the next planning cycle.`]
+      ].map(row => `
+        <div class="intel-item"><span class="tiny-icon">${icons.roi}</span><span><strong>${row[0]}</strong><span>${row[1]}</span></span></div>
+      `).join("");
+    }
+
+    function renderCampaignTable(filter = "all") {
+      const campaigns = companyData[state.company].campaigns.filter(row => {
+        if (filter === "winning") return row[2] === "Winning";
+        if (filter === "watch") return row[2] === "Watch";
+        return true;
+      });
+      $("#campaignSignal").textContent = `${campaigns.filter(row => row[2] === "Winning").length} campaigns above target`;
+      $("#campaignTable").innerHTML = campaigns.map((row, i) => `
+        <tr style="animation-delay:${i * 35}ms">
+          <td><strong>${row[0]}</strong></td><td>${row[1]}</td>
+          <td><span class="badge ${row[2] === "Winning" ? "good" : "warn"}">${row[2]}</span></td>
+          <td>${row[3]}</td><td>${row[4]}</td><td>${row[5]}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderSegments() {
+      const segment = $("#segmentFilter").value;
+      const risk = $("#riskFilter").value;
+      const rows = companyData[state.company].segments.filter(row => {
+        return (segment === "all" || row[0] === segment) && (risk === "all" || row[4] === risk);
+      });
+      $("#segmentTable").innerHTML = rows.map((row, i) => `
+        <tr style="animation-delay:${i * 42}ms">
+          <td><strong>${row[0]}</strong></td><td>${row[1]}</td><td>${row[2]}</td><td>${row[3]}</td>
+          <td><span class="badge ${row[4] === "High" ? "bad" : row[4] === "Medium" ? "warn" : "good"}">${row[4]}</span></td>
+          <td>${row[5]}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderChannels() {
+      const rows = companyData[state.company].channels;
+      $("#channelCards").innerHTML = rows.map(row => `
+        <article class="channel-card">
+          <div class="channel-title"><span class="channel-icon">${icon(row[2])}</span><strong>${row[0]}</strong><span>${row[1]}%</span></div>
+          <div class="progress-track"><div class="progress-fill" data-width="${row[1]}%"></div></div>
+        </article>
+      `).join("");
+      $("#mixTable").innerHTML = rows.map(row => `
+        <tr><td><strong>${row[0]}</strong></td><td>${row[1]}%</td><td>${row[1] > 24 ? "High" : row[1] > 15 ? "Medium" : "Emerging"}</td><td>${row[1] > 24 ? "Increase controlled investment" : "Maintain and test creative variants"}</td></tr>
+      `).join("");
+    }
+
+    function renderAttribution() {
+      const isLinear = state.attributionModel === "linear";
+      const steps = isLinear
+        ? [
+          ["Instagram", "Awareness", 25, "Equal first exposure credit"],
+          ["Website Visit", "Consideration", 25, "Equal research credit"],
+          ["Email", "Nurture", 25, "Equal reminder credit"],
+          ["Purchase", "Conversion", 25, "Equal closing credit"]
+        ]
+        : [
+          ["Instagram", "Awareness", 34, "High intent discovery signal"],
+          ["Website Visit", "Consideration", 28, "Strong product evaluation"],
+          ["Email", "Nurture", 16, "Assisted return visit"],
+          ["Purchase", "Conversion", 22, "Final conversion moment"]
+        ];
+      $("#journey").innerHTML = steps.map(row => `
+        <div class="step">
+          <span class="step-dot">${row[0] === "Email" ? icons.email : row[0] === "Instagram" ? icons.instagram : row[0] === "Purchase" ? icons.cart : icons.search}</span>
+          <strong>${row[0]}</strong>
+          <span>${row[1]}</span>
+          <em class="step-credit">${row[2]}%</em>
+        </div>
+      `).join("");
+      $("#journeyInsight").innerHTML = isLinear
+        ? "<strong>Linear model active</strong>Every journey step receives equal conversion credit, useful for neutral planning when the business wants to avoid over-weighting any single touchpoint."
+        : "<strong>Data AI model active</strong>Credit is weighted by observed engagement depth, recency, and conversion influence, so high-signal touchpoints receive more attribution.";
+      renderKpis("#attributionKpis", companyData[state.company].kpis.attribution);
+      renderAttributionTable();
+    }
+
+    function attributionChannels() {
+      const channels = companyData[state.company].channels;
+      if (state.attributionModel !== "linear") return channels;
+      const equal = Math.round(100 / channels.length);
+      return channels.map((row, index) => [row[0], index === channels.length - 1 ? 100 - equal * (channels.length - 1) : equal, row[2]]);
+    }
+
+    function renderAttributionTable() {
+      const rows = attributionChannels().map(row => [row[0], row[1] * 18.4, row[1], state.attributionModel === "linear" ? "Equal journey credit" : row[1] > 24 ? "Primary conversion driver" : "Assisted influence"]);
+      rows.sort((a, b) => state.attributionSort === "asc" ? a[2] - b[2] : b[2] - a[2]);
+      $("#attributionTable").innerHTML = rows.map(row => `
+        <tr><td><strong>${row[0]}</strong></td><td>$${Math.round(row[1])}M</td><td>${row[2]}%</td><td>${row[3]}</td></tr>
+      `).join("");
+    }
+
+    function renderContent() {
+      const c = companyData[state.company];
+      $("#postList").innerHTML = c.posts.map((post, i) => `
+        <article class="content-card" style="animation-delay:${i * 50}ms">
+          <strong>${post[0]}</strong>
+          <div class="meta-row"><span class="badge good">${post[1]}</span><span>${post[2]}</span><span>${post[3]}</span></div>
+        </article>
+      `).join("");
+      $("#sentiment").innerHTML = [["Positive", 78, "positive"], ["Neutral", 16, "neutral"], ["Negative", 6, "negative"]].map(row => `
+        <div class="sentiment-bar ${row[2]}">
+          <span class="sentiment-label"><span class="sentiment-dot"></span>${row[0]}</span>
+          <div class="sentiment-track"><div class="sentiment-fill" data-width="${row[1]}%"></div></div>
+          <strong class="sentiment-value">${row[1]}%</strong>
+        </div>
+      `).join("");
+      $("#recommendations").innerHTML = c.recommendations.map(text => `<div class="recommendation">${text}</div>`).join("");
+    }
+
+    function renderAll() {
+      const c = companyData[state.company];
+      $("#brandName").textContent = `${c.name} Marketing OS`;
+      $("#pageSubtitle").textContent = subtitleFor(state.view);
+      renderKpis("#cmoKpis", c.kpis.cmo);
+      renderKpis("#campaignKpis", c.kpis.campaign);
+      renderProgress("#strategicKpis", c.strategic);
+      renderIntel();
+      renderCampaignTable($('[data-toggle="campaignFilter"] button.active').dataset.value);
+      renderSegments();
+      renderChannels();
+      renderAttribution();
+      renderContent();
+      updateGliders();
+    }
+
+    function animateDashboard(view) {
+      $all(".progress-fill").forEach(fill => {
+        fill.style.width = "0";
+        requestAnimationFrame(() => requestAnimationFrame(() => fill.style.width = fill.dataset.width));
+      });
+      $all(".sentiment-fill").forEach(fill => {
+        fill.style.width = "0";
+        requestAnimationFrame(() => requestAnimationFrame(() => fill.style.width = fill.dataset.width));
+      });
+      animateCounters();
+      if (view === "cmo") drawLine("cmoChart", companyData[state.company].line);
+      if (view === "campaign") drawBar("campaignChart", companyData[state.company].campaignBars, ["Search", "Social", "Creator", "Email", "TV", "Retail"]);
+      if (view === "mix") drawHorizontal("mixChart", companyData[state.company].channels);
+      if (view === "attribution") drawDonut("attributionDonut", attributionChannels());
+      if (view === "content") drawLine("contentChart", companyData[state.company].contentLine);
+    }
+
+    function animateCounters() {
+      $all(".kpi-value").forEach(el => {
+        el.style.transform = "translateY(2px)";
+        el.style.opacity = ".72";
+        setTimeout(() => { el.style.transform = "translateY(0)"; el.style.opacity = "1"; }, 150);
+      });
+    }
+
+    function canvasSetup(id) {
+      const canvas = document.getElementById(id);
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(320, rect.width) * dpr;
+      canvas.height = Math.max(220, rect.height) * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { canvas, ctx, w: canvas.width / dpr, h: canvas.height / dpr };
+    }
+
+    function css(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
+
+    function animateCanvas(id, draw) {
+      if (chartInstances.has(id)) cancelAnimationFrame(chartInstances.get(id));
+      let start;
+      function frame(ts) {
+        if (!start) start = ts;
+        const p = Math.min(1, (ts - start) / 850);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const raf = requestAnimationFrame(frame);
+        chartInstances.set(id, raf);
+        draw(eased);
+        if (p >= 1) cancelAnimationFrame(raf);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function baseChart(ctx, w, h) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = "#e4eaf3";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 4; i++) {
+        const y = 30 + i * ((h - 65) / 3);
+        ctx.beginPath(); ctx.moveTo(44, y); ctx.lineTo(w - 18, y); ctx.stroke();
+      }
+    }
+
+    function drawLine(id, data) {
+      animateCanvas(id, progress => {
+        const { ctx, w, h } = canvasSetup(id);
+        baseChart(ctx, w, h);
+        const min = Math.min(...data) - 8;
+        const max = Math.max(...data) + 8;
+        const pts = data.map((v, i) => {
+          const x = 44 + i * ((w - 70) / (data.length - 1));
+          const y = h - 34 - ((v - min) / (max - min)) * (h - 72);
+          return [x, y];
+        });
+        ctx.save();
+        ctx.beginPath(); ctx.rect(0, 0, 44 + (w - 70) * progress, h); ctx.clip();
+        const grad = ctx.createLinearGradient(0, 30, 0, h - 20);
+        grad.addColorStop(0, colorMix(css("--accent"), .28));
+        grad.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.beginPath(); ctx.moveTo(pts[0][0], h - 34);
+        pts.forEach(p => ctx.lineTo(p[0], p[1]));
+        ctx.lineTo(pts[pts.length - 1][0], h - 34); ctx.closePath();
+        ctx.fillStyle = grad; ctx.fill();
+        ctx.beginPath();
+        pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+        ctx.strokeStyle = css("--accent");
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        pts.forEach(p => {
+          ctx.beginPath(); ctx.arc(p[0], p[1], 4, 0, Math.PI * 2);
+          ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = css("--accent-2"); ctx.lineWidth = 2; ctx.stroke();
+        });
+        ctx.restore();
+      });
+    }
+
+    function drawBar(id, data, labels) {
+      animateCanvas(id, progress => {
+        const { ctx, w, h } = canvasSetup(id);
+        baseChart(ctx, w, h);
+        const max = Math.max(...data) + 12;
+        const barW = Math.max(26, (w - 90) / data.length * .62);
+        data.forEach((v, i) => {
+          const x = 54 + i * ((w - 90) / data.length) + 8;
+          const barH = (v / max) * (h - 78) * progress;
+          const y = h - 38 - barH;
+          const grad = ctx.createLinearGradient(0, y, 0, h);
+          grad.addColorStop(0, css("--accent"));
+          grad.addColorStop(1, css("--accent-2"));
+          roundRect(ctx, x, y, barW, barH, 7);
+          ctx.fillStyle = grad; ctx.fill();
+          ctx.fillStyle = "#667085";
+          ctx.font = "700 11px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(labels[i], x + barW / 2, h - 14);
+        });
+      });
+    }
+
+    function drawHorizontal(id, rows) {
+      animateCanvas(id, progress => {
+        const { ctx, w, h } = canvasSetup(id);
+        ctx.clearRect(0, 0, w, h);
+        const max = Math.max(...rows.map(r => r[1])) + 5;
+        rows.forEach((row, i) => {
+          const y = 28 + i * ((h - 56) / rows.length);
+          const width = ((w - 168) * row[1] / max) * progress;
+          ctx.fillStyle = "#566176";
+          ctx.font = "750 13px Inter, sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText(row[0], 16, y + 17);
+          ctx.fillStyle = "#e8edf5";
+          roundRect(ctx, 118, y, w - 154, 22, 8); ctx.fill();
+          const grad = ctx.createLinearGradient(118, 0, w - 36, 0);
+          grad.addColorStop(0, css("--accent"));
+          grad.addColorStop(1, css("--accent-2"));
+          roundRect(ctx, 118, y, width, 22, 8); ctx.fillStyle = grad; ctx.fill();
+          ctx.fillStyle = css("--ink");
+          ctx.textAlign = "right";
+          ctx.fillText(`${row[1]}%`, w - 18, y + 17);
+        });
+      });
+    }
+
+    function drawDonut(id, rows) {
+      animateCanvas(id, progress => {
+        const { ctx, w, h } = canvasSetup(id);
+        ctx.clearRect(0, 0, w, h);
+        const total = rows.reduce((sum, r) => sum + r[1], 0);
+        const cx = w * .45, cy = h * .5, radius = Math.min(w, h) * .32;
+        let start = -Math.PI / 2;
+        const colors = [css("--accent"), css("--accent-2"), css("--accent-3"), "#0f9d70", "#d68000"];
+        rows.forEach((row, i) => {
+          const angle = (row[1] / total) * Math.PI * 2 * progress;
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, start, start + angle);
+          ctx.lineWidth = 26;
+          ctx.strokeStyle = colors[i % colors.length];
+          ctx.lineCap = "round";
+          ctx.stroke();
+          start += angle;
+        });
+        ctx.fillStyle = css("--ink");
+        ctx.textAlign = "center";
+        ctx.font = "850 24px Inter, sans-serif";
+        ctx.fillText(`${Math.round(progress * 100)}%`, cx, cy + 5);
+        ctx.fillStyle = "#667085";
+        ctx.font = "700 12px Inter, sans-serif";
+        ctx.fillText("allocated", cx, cy + 25);
+        rows.forEach((row, i) => {
+          const x = w * .72, y = 42 + i * 27;
+          ctx.fillStyle = colors[i % colors.length];
+          roundRect(ctx, x, y - 10, 12, 12, 4); ctx.fill();
+          ctx.fillStyle = "#566176";
+          ctx.font = "700 12px Inter, sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText(`${row[0]} ${row[1]}%`, x + 18, y);
+        });
+      });
+    }
+
+    function roundRect(ctx, x, y, width, height, radius) {
+      const r = Math.min(radius, Math.abs(width) / 2, Math.abs(height) / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + width, y, x + width, y + height, r);
+      ctx.arcTo(x + width, y + height, x, y + height, r);
+      ctx.arcTo(x, y + height, x, y, r);
+      ctx.arcTo(x, y, x + width, y, r);
+      ctx.closePath();
+    }
+
+    function colorMix(hex, alpha) {
+      const probe = document.createElement("canvas").getContext("2d");
+      probe.fillStyle = hex;
+      const rgb = probe.fillStyle.match(/\w\w/g).map(v => parseInt(v, 16));
+      return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
+    }
+
+    function boot() {
+      setupNav();
+      setupCompanyControl();
+      setupSegmentedControls();
+      $("#segmentFilter").addEventListener("change", renderSegments);
+      $("#riskFilter").addEventListener("change", renderSegments);
+      $("#sortToggle").innerHTML = icons.down;
+      $("#sortToggle").addEventListener("click", () => {
+        state.attributionSort = state.attributionSort === "desc" ? "asc" : "desc";
+        $("#sortToggle").innerHTML = state.attributionSort === "desc" ? icons.down : icons.up;
+        $("#sortToggle").setAttribute("aria-label", `Sort ${state.attributionSort === "desc" ? "descending" : "ascending"}`);
+        renderAttributionTable();
+      });
+      renderAll();
+      updateGliders();
+      animateDashboard("cmo");
+      window.addEventListener("resize", () => {
+        updateGliders();
+        animateDashboard(state.view);
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", boot);
+  </script>
+</body>
+</html>
